@@ -65,5 +65,6 @@ jobs:
         working-directory: dbt
         run: |
           dbt debug --target ci
+          dbt deps
           dbt parse --target ci
           # dbt build --target ci
