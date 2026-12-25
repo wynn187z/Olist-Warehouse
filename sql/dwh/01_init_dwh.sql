@@ -130,8 +130,9 @@ CREATE TABLE IF NOT EXISTS raw.raw_sellers (
 CREATE TABLE IF NOT EXISTS raw.raw_products (
     product_id VARCHAR(64),
     product_category_name VARCHAR(100),
-    product_name_length INT,
-    product_description_length INT,
+    -- Giữ nguyên tên cột sai chính tả theo header CSV Kaggle; chuẩn hóa lại thành *_length ở tầng staging
+    product_name_lenght INT,
+    product_description_lenght INT,
     product_photos_qty INT,
     product_weight_g NUMERIC(12, 2),
     product_length_cm NUMERIC(12, 2),
