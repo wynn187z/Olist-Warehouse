@@ -1,0 +1,22 @@
+{
+  "name": "olist-postgres-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "tasks.max": "1",
+    "database.hostname": "postgres-oltp",
+    "database.port": "5432",
+    "database.user": "olist_user",
+    "database.password": "${env:OLTP_DB_PASSWORD}",
+    "database.dbname": "olist_oltp",
+    "topic.prefix": "olist",
+    "plugin.name": "pgoutput",
+    "slot.name": "olist_cdc_slot",
+    "publication.name": "olist_cdc_pub",
+    "table.include.list": "public.sim_clock,public.orders,public.order_items,public.order_payments,public.order_reviews,public.customers,public.sellers,public.products,public.geolocation,public.product_category_name_translation",
+    "tombstones.on.delete": "true",
+    "snapshot.mode": "initial",
+    "decimal.handling.mode": "string",
+    "time.precision.mode": "adaptive_time_microseconds",
+    "_comment_timestamp": "Debezium xuất TIMESTAMP dạng epoch microseconds; chuyển sang ISO-8601/TIMESTAMP ở Kafka Consumer (hoặc thêm SMT TimestampConverter) trước khi ghi raw."
+  }
+}

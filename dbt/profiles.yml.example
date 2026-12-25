@@ -1,0 +1,22 @@
+olist_warehouse:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('DWH_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('DWH_DB_PORT', '5434') | int }}"
+      user: "{{ env_var('DWH_DB_USER', 'dwh_user') }}"
+      password: "{{ env_var('DWH_DB_PASSWORD', 'change_me_dwh') }}"
+      dbname: "{{ env_var('DWH_DB_NAME', 'olist_dwh') }}"
+      schema: public
+      threads: 4
+
+    ci:
+      type: postgres
+      host: "{{ env_var('DWH_DB_HOST', 'localhost') }}"
+      port: "{{ env_var('DWH_DB_PORT', '5432') | int }}"
+      user: "{{ env_var('DWH_DB_USER', 'dwh_user') }}"
+      password: "{{ env_var('DWH_DB_PASSWORD', 'ci_password') }}"
+      dbname: "{{ env_var('DWH_DB_NAME', 'olist_dwh') }}"
+      schema: public
+      threads: 2

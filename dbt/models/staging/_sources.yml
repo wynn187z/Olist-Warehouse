@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw
+    database: "{{ env_var('DWH_DB_NAME', 'olist_dwh') }}"
+    schema: raw
+    loaded_at_field: _ingested_at
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 72, period: hour}
+    tables:
+      - name: sim_clock
+      - name: raw_orders
+      - name: raw_order_items
+      - name: raw_order_payments
+      - name: raw_order_reviews
+      - name: raw_customers
+      - name: raw_sellers
+      - name: raw_products
+      - name: raw_geolocation
+      - name: raw_product_category_name_translation

@@ -1,0 +1,179 @@
+services:
+  postgres-oltp:
+    image: postgres:15-alpine
+    container_name: olist-postgres-oltp
+    profiles: ["batch", "cdc", "airflow"]
+    environment:
+      POSTGRES_DB: ${OLTP_DB_NAME:-olist_oltp}
+      POSTGRES_USER: ${OLTP_DB_USER:-olist_user}
+      POSTGRES_PASSWORD: ${OLTP_DB_PASSWORD:-change_me_oltp}
+    ports:
+      - "${OLTP_DB_PORT:-5433}:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "wal_level=logical"
+      - "-c"
+      - "max_wal_senders=4"
+      - "-c"
+      - "max_replication_slots=4"
+      - "-c"
+      - "max_slot_wal_keep_size=2GB"
+    volumes:
+      - postgres_oltp_data:/var/lib/postgresql/data
+      - ./sql/oltp:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${OLTP_DB_USER:-olist_user} -d ${OLTP_DB_NAME:-olist_oltp}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - olist-net
+
+  postgres-dwh:
+    image: postgres:15-alpine
+    container_name: olist-postgres-dwh
+    profiles: ["batch", "cdc", "airflow"]
+    environment:
+      POSTGRES_DB: ${DWH_DB_NAME:-olist_dwh}
+      POSTGRES_USER: ${DWH_DB_USER:-dwh_user}
+      POSTGRES_PASSWORD: ${DWH_DB_PASSWORD:-change_me_dwh}
+    ports:
+      - "${DWH_DB_PORT:-5434}:5432"
+    volumes:
+      - postgres_dwh_data:/var/lib/postgresql/data
+      - ./sql/dwh:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DWH_DB_USER:-dwh_user} -d ${DWH_DB_NAME:-olist_dwh}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - olist-net
+
+  kafka:
+    image: apache/kafka:3.8.0
+    container_name: olist-kafka
+    profiles: ["cdc"]
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: "-Xmx512m -Xms256m"
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+    networks:
+      - olist-net
+
+  debezium:
+    image: quay.io/debezium/connect:2.7
+    container_name: olist-debezium
+    profiles: ["cdc"]
+    depends_on:
+      postgres-oltp:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: 1
+      CONFIG_STORAGE_TOPIC: _debezium_configs
+      OFFSET_STORAGE_TOPIC: _debezium_offsets
+      STATUS_STORAGE_TOPIC: _debezium_status
+      CONFIG_STORAGE_REPLICATION_FACTOR: 1
+      OFFSET_STORAGE_REPLICATION_FACTOR: 1
+      STATUS_STORAGE_REPLICATION_FACTOR: 1
+      HEAP_OPTS: "-Xmx512m -Xms256m"
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8083/connectors >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - olist-net
+
+  airflow-db:
+    image: postgres:15-alpine
+    container_name: olist-airflow-db
+    profiles: ["airflow"]
+    environment:
+      POSTGRES_DB: ${AIRFLOW_DB_NAME:-airflow}
+      POSTGRES_USER: ${AIRFLOW_DB_USER:-airflow}
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD:-change_me_airflow}
+    volumes:
+      - airflow_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${AIRFLOW_DB_USER:-airflow} -d ${AIRFLOW_DB_NAME:-airflow}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - olist-net
+
+  airflow:
+    image: apache/airflow:2.10.3-python3.11
+    container_name: olist-airflow
+    profiles: ["airflow"]
+    depends_on:
+      airflow-db:
+        condition: service_healthy
+      postgres-oltp:
+        condition: service_healthy
+      postgres-dwh:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__EXECUTOR: LocalExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD:-change_me_airflow}@airflow-db:5432/${AIRFLOW_DB_NAME:-airflow}
+      AIRFLOW__CORE__LOAD_EXAMPLES: "False"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+      OLTP_DB_HOST: postgres-oltp
+      OLTP_DB_PORT: 5432
+      OLTP_DB_NAME: ${OLTP_DB_NAME:-olist_oltp}
+      OLTP_DB_USER: ${OLTP_DB_USER:-olist_user}
+      OLTP_DB_PASSWORD: ${OLTP_DB_PASSWORD:-change_me_oltp}
+      DWH_DB_HOST: postgres-dwh
+      DWH_DB_PORT: 5432
+      DWH_DB_NAME: ${DWH_DB_NAME:-olist_dwh}
+      DWH_DB_USER: ${DWH_DB_USER:-dwh_user}
+      DWH_DB_PASSWORD: ${DWH_DB_PASSWORD:-change_me_dwh}
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
+      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-change_me_admin}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./dbt:/opt/airflow/dbt
+      - ./ingestion:/opt/airflow/ingestion
+      - ./airflow/logs:/opt/airflow/logs
+    command: standalone
+    networks:
+      - olist-net
+
+volumes:
+  postgres_oltp_data:
+  postgres_dwh_data:
+  kafka_data:
+  airflow_db_data:
+
+networks:
+  olist-net:
+    driver: bridge

@@ -1,0 +1,20 @@
+# Data profiling & manipulation
+pandas>=2.2.0
+duckdb>=1.1.0
+
+# Database & environment
+psycopg[binary]>=3.2.0
+SQLAlchemy>=2.0.0
+python-dotenv>=1.0.0
+
+# Kafka CDC consumer
+kafka-python-ng>=2.2.0
+
+# Transformation
+dbt-postgres>=1.8.0
+
+# Linting & testing
+ruff>=0.6.0
+sqlfluff>=3.1.0
+sqlfluff-templater-dbt>=3.1.0
+pytest>=8.3.0

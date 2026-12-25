@@ -1,0 +1,31 @@
+# Secrets & environment
+.env
+
+# Raw datasets (do not commit Kaggle CSVs)
+data/raw/*.csv
+data/raw/*.zip
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/profiles.yml
+
+# Airflow
+airflow/logs/
+airflow/*.pid
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

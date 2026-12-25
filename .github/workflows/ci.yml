@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-and-dbt:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: olist_dwh
+          POSTGRES_USER: dwh_user
+          POSTGRES_PASSWORD: ci_password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U dwh_user -d olist_dwh"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    env:
+      DWH_DB_HOST: localhost
+      DWH_DB_PORT: 5432
+      DWH_DB_NAME: olist_dwh
+      DWH_DB_USER: dwh_user
+      DWH_DB_PASSWORD: ci_password
+      DBT_PROFILES_DIR: dbt
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Lint Python
+        run: ruff check ingestion simulator dags
+
+      - name: Initialize DWH raw schema
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          psql -h localhost -p 5432 -U dwh_user -d olist_dwh -f sql/dwh/01_init_dwh.sql
+
+      - name: Prepare dbt profile for CI
+        run: cp dbt/profiles.yml.example dbt/profiles.yml
+
+      # TODO: Thêm bước nạp dữ liệu mẫu nhỏ từ dbt/tests/fixtures/ vào schema raw
+      # và bỏ điều kiện kiểm tra khi đã có models dbt thực tế.
+      - name: Verify dbt project parses
+        working-directory: dbt
+        run: |
+          dbt debug --target ci
+          dbt parse --target ci
+          # dbt build --target ci
