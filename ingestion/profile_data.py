@@ -68,7 +68,7 @@ def check_files_exist(data_dir: Path = RAW_DATA_DIR) -> tuple[list[str], list[st
     return present, missing
 
 
-def _fmt_int(value: int | float) -> str:
+def _fmt_int(value: float) -> str:
     return f"{int(value):,}"
 
 
@@ -263,13 +263,19 @@ def profile_keys_and_cardinality(datasets: dict[str, pd.DataFrame]) -> tuple[str
         _md_table(["File", "Khóa dự kiến", "Số dòng", "Trùng khóa"], pk_rows),
         "",
         "### Quan hệ đặc thù",
-        f"- **`order_reviews`:** {_fmt_int(shared_reviews)} `review_id` gắn với > 1 `order_id` (max {int(review_order_counts.max())}); "
-        f"{_fmt_int(multi_review_orders)} `order_id` có > 1 `review_id` (max {int(order_review_counts.max())}).",
-        f"- **`customers`:** {_fmt_int(n_cust_id)} `customer_id` ánh xạ về {_fmt_int(n_cust_unique)} `customer_unique_id`; "
-        f"{_fmt_int(repeat_buyers)} khách ({_fmt_pct(repeat_buyers, n_cust_unique)}) có > 1 đơn hàng.",
-        f"- **`geolocation`:** {_fmt_int(len(geo))} dòng trên {_fmt_int(n_geo_zip)} `zip_code_prefix` "
-        f"(tối đa {_fmt_int(max_rows_per_zip)} dòng/mã vùng); "
-        f"{_fmt_int(zips_multi_city)} mã vùng ({_fmt_pct(zips_multi_city, n_geo_zip)}) có > 1 biến thể tên thành phố.",
+        (
+            f"- **`order_reviews`:** {_fmt_int(shared_reviews)} `review_id` gắn với > 1 `order_id` (max {int(review_order_counts.max())}); "
+            f"{_fmt_int(multi_review_orders)} `order_id` có > 1 `review_id` (max {int(order_review_counts.max())})."
+        ),
+        (
+            f"- **`customers`:** {_fmt_int(n_cust_id)} `customer_id` ánh xạ về {_fmt_int(n_cust_unique)} `customer_unique_id`; "
+            f"{_fmt_int(repeat_buyers)} khách ({_fmt_pct(repeat_buyers, n_cust_unique)}) có > 1 đơn hàng."
+        ),
+        (
+            f"- **`geolocation`:** {_fmt_int(len(geo))} dòng trên {_fmt_int(n_geo_zip)} `zip_code_prefix` "
+            f"(tối đa {_fmt_int(max_rows_per_zip)} dòng/mã vùng); "
+            f"{_fmt_int(zips_multi_city)} mã vùng ({_fmt_pct(zips_multi_city, n_geo_zip)}) có > 1 biến thể tên thành phố."
+        ),
     ]
     return "\n".join(parts), findings
 
@@ -366,15 +372,19 @@ def profile_timelines(orders: pd.DataFrame) -> tuple[str, list[str]]:
 
     total_invalid = int(invalid_any.sum())
     findings = [
-        f"Tổng số đơn có `is_timeline_valid = FALSE` (đảo ngược ở 1 trong 3 khâu): "
-        f"**{_fmt_int(total_invalid)}/{_fmt_int(len(orders))}** ({_fmt_pct(total_invalid, len(orders))})."
+        (
+            f"Tổng số đơn có `is_timeline_valid = FALSE` (đảo ngược ở 1 trong 3 khâu): "
+            f"**{_fmt_int(total_invalid)}/{_fmt_int(len(orders))}** ({_fmt_pct(total_invalid, len(orders))})."
+        )
     ]
 
     parts = [
         _md_table(["Cặp mốc kiểm tra", "Số đơn đủ cả 2 mốc", "Số đơn đảo ngược", "Tỷ lệ"], rows),
         "",
-        f"- Tổng số đơn `is_timeline_valid = FALSE` (vi phạm 1 trong 3 khâu `approve`, `handling`, `shipping`): "
-        f"**{_fmt_int(total_invalid)}** ({_fmt_pct(total_invalid, len(orders))}).",
+        (
+            f"- Tổng số đơn `is_timeline_valid = FALSE` (vi phạm 1 trong 3 khâu `approve`, `handling`, `shipping`): "
+            f"**{_fmt_int(total_invalid)}** ({_fmt_pct(total_invalid, len(orders))})."
+        ),
     ]
     return "\n".join(parts), findings
 
@@ -430,8 +440,10 @@ def profile_payment_reconciliation(
     ]
 
     findings = [
-        f"Đối soát thanh toán: tổng `payment_value` lệch **{_fmt_float(total_diff)}** so với tổng `price + freight_value` "
-        f"(lệch > 0.01: **{_fmt_int(int((both['abs_diff'] > 0.01).sum()))}** đơn; chỉ có payments: **{_fmt_int(only_payments)}**; chỉ có items: **{_fmt_int(only_items)}**)."
+        (
+            f"Đối soát thanh toán: tổng `payment_value` lệch **{_fmt_float(total_diff)}** so với tổng `price + freight_value` "
+            f"(lệch > 0.01: **{_fmt_int(int((both['abs_diff'] > 0.01).sum()))}** đơn; chỉ có payments: **{_fmt_int(only_payments)}**; chỉ có items: **{_fmt_int(only_items)}**)."
+        )
     ]
 
     parts = [
@@ -518,9 +530,11 @@ def profile_outliers(datasets: dict[str, pd.DataFrame]) -> tuple[str, list[str]]
     parts = [
         _md_table(["Chỉ số", "Số dòng", "Min", "P01", "P50", "P90", "P99", "Max", "<= 0"], stat_rows),
         "",
-        f"- Tọa độ `geolocation` ngoài khung Brazil (`lat` ∈ [{BRAZIL_LAT_RANGE[0]}, {BRAZIL_LAT_RANGE[1]}], "
-        f"`lng` ∈ [{BRAZIL_LNG_RANGE[0]}, {BRAZIL_LNG_RANGE[1]}]): **{_fmt_int(geo_outliers)}** "
-        f"({_fmt_pct(geo_outliers, len(geo))}).",
+        (
+            f"- Tọa độ `geolocation` ngoài khung Brazil (`lat` ∈ [{BRAZIL_LAT_RANGE[0]}, {BRAZIL_LAT_RANGE[1]}], "
+            f"`lng` ∈ [{BRAZIL_LNG_RANGE[0]}, {BRAZIL_LNG_RANGE[1]}]): **{_fmt_int(geo_outliers)}** "
+            f"({_fmt_pct(geo_outliers, len(geo))})."
+        ),
     ]
     return "\n".join(parts), findings
 

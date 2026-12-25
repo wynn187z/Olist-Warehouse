@@ -11,14 +11,14 @@ Nguyên tắc idempotency:
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def micros_to_iso(value: int | None) -> str | None:
     """Chuyển đổi Debezium epoch microseconds sang chuỗi timestamp UTC ISO-8601."""
     if value is None:
         return None
-    return datetime.fromtimestamp(value / 1_000_000, tz=timezone.utc).isoformat()
+    return datetime.fromtimestamp(value / 1_000_000, tz=UTC).isoformat()
 
 
 def run_consumer(topics: list[str]) -> None:

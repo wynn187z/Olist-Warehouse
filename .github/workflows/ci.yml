@@ -31,7 +31,7 @@ jobs:
       DWH_DB_NAME: olist_dwh
       DWH_DB_USER: dwh_user
       DWH_DB_PASSWORD: ci_password
-      DBT_PROFILES_DIR: dbt
+      DBT_PROFILES_DIR: ${{ github.workspace }}/dbt
 
     steps:
       - name: Checkout repository
