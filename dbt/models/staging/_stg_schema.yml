@@ -1,0 +1,146 @@
+version: 2
+
+models:
+  - name: stg_sim_clock
+    description: "Đồng hồ mô phỏng chuẩn hóa, luôn chứa đúng 1 dòng mới nhất."
+    columns:
+      - name: sim_now
+        data_tests:
+          - not_null
+
+  - name: stg_orders
+    description: "Đơn hàng đã khử trùng CDC theo order_id, giữ cờ is_deleted."
+    columns:
+      - name: order_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_id
+        data_tests:
+          - not_null
+      - name: order_status
+        data_tests:
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_order_items
+    description: "Dòng sản phẩm trong đơn đã khử trùng CDC theo (order_id, order_item_id)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - order_id
+              - order_item_id
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: order_item_id
+        data_tests:
+          - not_null
+      - name: product_id
+        data_tests:
+          - not_null
+      - name: seller_id
+        data_tests:
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_order_payments
+    description: "Thanh toán đã khử trùng CDC theo (order_id, payment_sequential)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - order_id
+              - payment_sequential
+    columns:
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: payment_sequential
+        data_tests:
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_order_reviews
+    description: "Đánh giá đã khử trùng CDC theo (review_id, order_id)."
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - review_id
+              - order_id
+    columns:
+      - name: review_id
+        data_tests:
+          - not_null
+      - name: order_id
+        data_tests:
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_customers
+    description: "Ánh xạ khách hàng và địa chỉ giao đã khử trùng CDC theo customer_id."
+    columns:
+      - name: customer_id
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        data_tests:
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_sellers
+    description: "Người bán đã khử trùng CDC theo seller_id."
+    columns:
+      - name: seller_id
+        data_tests:
+          - unique
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_products
+    description: "Sản phẩm đã khử trùng CDC theo product_id và chuẩn hóa tên cột *_length."
+    columns:
+      - name: product_id
+        data_tests:
+          - unique
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_product_category_translation
+    description: "Bảng dịch tên ngành hàng đã khử trùng CDC theo product_category_name."
+    columns:
+      - name: product_category_name
+        data_tests:
+          - unique
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
+
+  - name: stg_geolocation
+    description: "Tọa độ mã vùng chuẩn hóa kiểu dữ liệu và chữ thường/hoa (chưa gộp grain)."
+    columns:
+      - name: geolocation_zip_code_prefix
+        data_tests:
+          - not_null
+      - name: is_deleted
+        data_tests:
+          - not_null
