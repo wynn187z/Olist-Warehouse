@@ -129,7 +129,10 @@ services:
       - olist-net
 
   airflow:
-    image: apache/airflow:2.10.3-python3.11
+    build:
+      context: ./docker/airflow
+      dockerfile: Dockerfile
+    image: olist-airflow:2.10.3-dbt
     container_name: olist-airflow
     profiles: ["airflow"]
     depends_on:
@@ -140,10 +143,13 @@ services:
       postgres-dwh:
         condition: service_healthy
     environment:
+      PYTHONPATH: /opt/airflow
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${AIRFLOW_DB_USER:-airflow}:${AIRFLOW_DB_PASSWORD:-change_me_airflow}@airflow-db:5432/${AIRFLOW_DB_NAME:-airflow}
       AIRFLOW__CORE__LOAD_EXAMPLES: "False"
       AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "True"
+      AIRFLOW__CORE__MAX_ACTIVE_RUNS_PER_DAG: "1"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "False"
       OLTP_DB_HOST: postgres-oltp
       OLTP_DB_PORT: 5432
       OLTP_DB_NAME: ${OLTP_DB_NAME:-olist_oltp}
@@ -154,9 +160,9 @@ services:
       DWH_DB_NAME: ${DWH_DB_NAME:-olist_dwh}
       DWH_DB_USER: ${DWH_DB_USER:-dwh_user}
       DWH_DB_PASSWORD: ${DWH_DB_PASSWORD:-change_me_dwh}
-      _AIRFLOW_WWW_USER_CREATE: "true"
-      _AIRFLOW_WWW_USER_USERNAME: ${AIRFLOW_ADMIN_USER:-admin}
-      _AIRFLOW_WWW_USER_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-change_me_admin}
+      AIRFLOW_ADMIN_USER: ${AIRFLOW_ADMIN_USER:-admin}
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-change_me_admin}
+      AIRFLOW_ADMIN_EMAIL: ${AIRFLOW_ADMIN_EMAIL:-admin@example.com}
     ports:
       - "8080:8080"
     volumes:
@@ -164,7 +170,25 @@ services:
       - ./dbt:/opt/airflow/dbt
       - ./ingestion:/opt/airflow/ingestion
       - ./airflow/logs:/opt/airflow/logs
-    command: standalone
+    command:
+      - bash
+      - -c
+      - |
+        airflow db migrate &&
+        (airflow users create \
+          --username "$$AIRFLOW_ADMIN_USER" \
+          --password "$$AIRFLOW_ADMIN_PASSWORD" \
+          --firstname Admin \
+          --lastname User \
+          --role Admin \
+          --email "$$AIRFLOW_ADMIN_EMAIL" || true) &&
+        exec airflow standalone
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
     networks:
       - olist-net
 
