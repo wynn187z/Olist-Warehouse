@@ -2,7 +2,8 @@
     config(
         materialized='incremental',
         incremental_strategy='delete+insert',
-        unique_key='order_id'
+        unique_key='order_id',
+        post_hook="CREATE UNIQUE INDEX IF NOT EXISTS idx_fct_orders_order_id ON {{ this }} (order_id)"
     )
 }}
 

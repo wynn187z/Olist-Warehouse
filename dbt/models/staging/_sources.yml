@@ -6,8 +6,8 @@ sources:
     schema: raw
     loaded_at_field: _ingested_at
     freshness:
+      # Độ tươi dữ liệu cấu hình mức cảnh báo (WARN) để phát hiện trễ ingestion mà không chặn backfill lịch sử
       warn_after: {count: 24, period: hour}
-      error_after: {count: 72, period: hour}
     tables:
       - name: sim_clock
       - name: raw_orders
