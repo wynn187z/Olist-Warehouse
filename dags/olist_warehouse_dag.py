@@ -10,10 +10,9 @@ from datetime import UTC, datetime, timedelta
 from textwrap import dedent
 
 try:
+    from airflow import DAG
     from airflow.models.param import Param
     from airflow.operators.bash import BashOperator
-
-    from airflow import DAG
 except ImportError:
     DAG = None  # Cho phép import/compile kiểm tra cú pháp khi chưa cài Airflow local
     Param = None
