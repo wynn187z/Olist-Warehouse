@@ -74,7 +74,7 @@ if DAG is not None and Param is not None and BashOperator is not None:
                 if [ ! -d "{DBT_PROJECT_DIR}/dbt_packages/dbt_utils" ]; then
                     dbt deps --project-dir "{DBT_PROJECT_DIR}" --profiles-dir "{DBT_PROFILES_DIR}"
                 fi
-                dbt debug --project-dir "{DBT_PROJECT_DIR}" --profiles-dir "{DBT_PROFILES_DIR}"
+                dbt debug --connection --project-dir "{DBT_PROJECT_DIR}" --profiles-dir "{DBT_PROFILES_DIR}"
                 """
             ).strip(),
         )
