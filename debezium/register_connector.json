@@ -12,11 +12,17 @@
     "plugin.name": "pgoutput",
     "slot.name": "olist_cdc_slot",
     "publication.name": "olist_cdc_pub",
+    "publication.autocreate.mode": "all_tables",
     "table.include.list": "public.sim_clock,public.orders,public.order_items,public.order_payments,public.order_reviews,public.customers,public.sellers,public.products,public.geolocation,public.product_category_name_translation",
     "tombstones.on.delete": "true",
-    "snapshot.mode": "initial",
+    "snapshot.mode": "no_data",
     "decimal.handling.mode": "string",
     "time.precision.mode": "adaptive_time_microseconds",
-    "_comment_timestamp": "Debezium xuất TIMESTAMP dạng epoch microseconds; chuyển sang ISO-8601/TIMESTAMP ở Kafka Consumer (hoặc thêm SMT TimestampConverter) trước khi ghi raw."
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "topic.creation.default.replication.factor": "1",
+    "topic.creation.default.partitions": "1"
   }
 }
