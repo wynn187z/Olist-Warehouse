@@ -48,23 +48,29 @@ jobs:
           pip install -r requirements.txt
 
       - name: Lint Python
-        run: ruff check ingestion simulator dags
+        run: ruff check debezium ingestion simulator dags
 
       - name: Initialize DWH raw schema
         env:
           PGPASSWORD: ci_password
         run: |
-          psql -h localhost -p 5432 -U dwh_user -d olist_dwh -f sql/dwh/01_init_dwh.sql
+          psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U dwh_user -d olist_dwh -f sql/dwh/01_init_dwh.sql
+
+      - name: Seed synthetic CI fixtures into raw schema
+        env:
+          PGPASSWORD: ci_password
+        run: |
+          psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U dwh_user -d olist_dwh -f sql/ci/seed_raw_ci.sql
 
       - name: Prepare dbt profile for CI
         run: cp dbt/profiles.yml.example dbt/profiles.yml
 
-      # TODO: Thêm bước nạp dữ liệu mẫu nhỏ từ dbt/tests/fixtures/ vào schema raw
-      # và bỏ điều kiện kiểm tra khi đã có models dbt thực tế.
-      - name: Verify dbt project parses
+      - name: Build and verify dbt project on CI fixtures
         working-directory: dbt
         run: |
           dbt debug --target ci
           dbt deps
           dbt parse --target ci
-          # dbt build --target ci
+          dbt build --target ci
+          dbt run --select fct_orders --vars '{"start_date": "2018-01-01", "end_date": "2018-01-31"}' --target ci
+          dbt source freshness --target ci
